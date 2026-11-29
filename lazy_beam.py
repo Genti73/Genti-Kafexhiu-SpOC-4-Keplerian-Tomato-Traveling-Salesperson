@@ -153,8 +153,25 @@ def main():
     highmask = prefix[-1]
     sweep_key = [SWEEP * float(inc[i]) for i in range(N)]
     allowed_starts = [s for s in range(N) if sweep_key[s] <= min(sweep_key) + START_TOL]
+    compmasks = [0] * len(small)
+    for i in range(N):
+        if sigbit[i]:
+            compmasks[sigbit[i].bit_length() - 1] |= 1 << i
 
     def feasible(U, c, left):
+        # kufi i saktë për përjashtimet: çdo grup i ulët që nuk është i fundit kërkon hyrje dhe dalje
+        k_small = 0
+        for m_, cm_ in enumerate(compmasks):
+            if (U & cm_) and sigbit[c] != (1 << m_):
+                k_small += 1
+        if k_small > 0:
+            need_exc = 2 * k_small - 1 + (1 if sigbit[c] else 0)
+        elif sigbit[c] and (U & highmask):
+            need_exc = 1
+        else:
+            need_exc = 0
+        if need_exc > left:
+            return False
         if DELTA > 0:
             vh = (full & ~U) & highmask
             if vh:
