@@ -19,6 +19,7 @@ DELTA = float(sys.argv[7]) if len(sys.argv) > 7 else 0.04
 SWEEP = int(float(sys.argv[8])) if len(sys.argv) > 8 else 0
 BACK = float(sys.argv[9]) if len(sys.argv) > 9 else 0.06
 START_TOL = float(sys.argv[10]) if len(sys.argv) > 10 else 0.08
+CROSS_DINC = float(sys.argv[11]) if len(sys.argv) > 11 else 0.35
 MU = 4.9048695e12
 MARGIN = 0.02
 
@@ -248,18 +249,20 @@ def main():
                             n_v += 1
                             if n_v >= K_EASY:
                                 break
-                    n_cross = n_same = 0
+                    n_same = 0
+                    cross_c = []
                     for j in exc_order[c]:           # kalime strukturore, të ndara sipas llojit
                         if (U >> j) & 1 and LB[c, j] > dv_max and okj(j):
                             if bool(low[j]) != bool(low[c]):
-                                if n_cross < M_EXC:
-                                    cl.append((j, 1))
-                                    n_cross += 1
+                                if abs(float(inc[c]) - float(inc[j])) <= CROSS_DINC:
+                                    cross_c.append(j)
                             elif n_same < 3:
                                 cl.append((j, 1))
                                 n_same += 1
-                            if n_cross >= M_EXC and n_same >= 3:
-                                break
+                    if SWEEP and low[c]:             # dalja nga grupi i ulët: drejt shkallës pranë frontit
+                        cross_c.sort(key=lambda j: sweep_key[j] - front)
+                    for j in cross_c[:M_EXC]:
+                        cl.append((j, 1))
                 wanted[(c, vis, used)] = cl
                 for j, kd in cl:
                     key = (c, j, tk, kd)
