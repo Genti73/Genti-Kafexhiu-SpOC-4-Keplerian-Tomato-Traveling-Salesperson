@@ -20,6 +20,7 @@ SWEEP = int(float(sys.argv[8])) if len(sys.argv) > 8 else 0
 BACK = float(sys.argv[9]) if len(sys.argv) > 9 else 0.06
 START_TOL = float(sys.argv[10]) if len(sys.argv) > 10 else 0.08
 CROSS_DINC = float(sys.argv[11]) if len(sys.argv) > 11 else 0.35
+STRAGGLE = float(sys.argv[12]) if len(sys.argv) > 12 else 0.10
 MU = 4.9048695e12
 MARGIN = 0.02
 
@@ -157,6 +158,10 @@ def main():
     for i in range(N):
         if sigbit[i]:
             compmasks[sigbit[i].bit_length() - 1] |= 1 << i
+    compband = []
+    for m_ in range(len(small)):
+        incs_m = [float(inc[i]) for i in range(N) if (compmasks[m_] >> i) & 1]
+        compband.append((min(incs_m), max(incs_m)))
 
     def feasible(U, c, left):
         # kufi i saktë për përjashtimet: çdo grup i ulët që nuk është i fundit kërkon hyrje dhe dalje
@@ -172,6 +177,27 @@ def main():
             need_exc = 0
         if need_exc > left:
             return False
+        if SWEEP == 1:
+            # çdo grup i ulët i pavizituar (ose ai ku jemi) duhet të ketë ende një domate të lartë për hyrje/dalje
+            vh_ = (full & ~U) & highmask
+            front_ = max((float(inc[u]) for u in bits(vh_)), default=-1e9)
+            lim_ = bisect.bisect_left(inc_sorted, front_ - STRAGGLE)
+            if lim_ > 0 and (prefix[lim_] & U):
+                return False                 # një domate e lartë mbeti shumë mbrapa frontit: nuk vizitohet më
+            for m_, cm_ in enumerate(compmasks):
+                in_c = sigbit[c] == (1 << m_)
+                if in_c:
+                    if not (U & highmask):
+                        continue
+                elif not (U & cm_):
+                    continue
+                lo_b, hi_b = compband[m_]
+                if (not in_c) and (not low[c]) and lo_b - CROSS_DINC <= inc[c] <= hi_b + CROSS_DINC:
+                    continue
+                l_ = bisect.bisect_left(inc_sorted, max(lo_b - CROSS_DINC, front_ - BACK))
+                r_ = bisect.bisect_right(inc_sorted, hi_b + CROSS_DINC)
+                if r_ <= l_ or not ((prefix[r_] & ~prefix[l_]) & U):
+                    return False
         if DELTA > 0:
             vh = (full & ~U) & highmask
             if vh:
