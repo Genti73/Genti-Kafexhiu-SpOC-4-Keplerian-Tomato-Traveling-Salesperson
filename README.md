@@ -17,9 +17,9 @@ N tomatoes orbit the Moon on fixed Keplerian orbits. A spacecraft must visit eve
 | easy (= small) | 49 | **116.74 days** | DFS with memoisation on precomputed edge tables, then continuous time refinement | valid (own validator) |
 | easy, no tables | 49 | 123.03 days (118.13 with an earlier revision of the script) | lazy beam search (no precomputation) | valid (own validator) |
 | medium | 181 | **221.92 days** | lazy beam search with plane-sweep rules | valid (own validator) |
-| hard (= large) | 1051 | **344.94 days** | phased greedy sweep over all candidates (`fastsweep.py`), 4 exceptions used | valid (official evaluator class, `check_official.py`) |
+| hard (= large) | 1051 | **344.85 days** | phased greedy sweep over all candidates (`fastsweep.py`), 4 exceptions used | valid (official evaluator class, `check_official.py`) |
 
-Solutions with f = 117.04 and f = 117.38 on easy were also confirmed with the official evaluator class (`kttsp_udp.py`, copied from the ESA repository). The hard solution (`solutions/hard_f344.940.json`) was confirmed with the same class: permutation, ΔV and time constraints are all satisfied. All final solutions can be re-checked with the commands in "Verification" below. Solutions are stored in `solutions/`.
+Solutions with f = 117.04 and f = 117.38 on easy were also confirmed with the official evaluator class (`kttsp_udp.py`, copied from the ESA repository). The hard solution (`solutions/hard_f344.850.json`) was confirmed with the same class: permutation, ΔV and time constraints are all satisfied. All final solutions can be re-checked with the commands in "Verification" below. Solutions are stored in `solutions/`.
 
 For context, the best score on the public leaderboard for small is around 101 days and for large 272.712 days; this repository's results are not claimed to be ranked there.
 
@@ -127,7 +127,7 @@ Both check the permutation, the departure ordering, the ΔV limits with at most 
 
 * Results are heuristic. The memoised search is complete only when it exhausts the search space (the final runs were time-limited), and even then only with respect to the discretised edge tables, not the continuous problem. The lower-bound filter is a pruning device.
 * The plane-sweep rules and the fixed macro plan for hard rely on the structure of the SpOC 4 instances (inclination staircase, three clusters with low-orbit groups).
-* The hard result (344.94 days) is far from the best leaderboard value (272.712 days). The staircase, about 130 tomatoes at roughly 1.7 days each, accounts for most of the gap; a better choice of the staircase order is the main open improvement.
+* The hard result (344.85 days) is far from the best leaderboard value (272.712 days). The staircase, about 130 tomatoes at roughly 1.7 days each, accounts for most of the gap; a better choice of the staircase order is the main open improvement.
 
 ## Credits
 
