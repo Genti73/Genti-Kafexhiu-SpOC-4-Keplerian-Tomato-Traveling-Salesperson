@@ -3,7 +3,9 @@
 Solution for the Keplerian Tomato Traveling Salesperson Problem (KTTSP) from ESA's Space Optimisation Challenge 4 (SpOC 4, GECCO 2026).
 
 **Author:** Genti Kafexhiu (individual work)
+
 **Course:** Algorithm Design and Analysis (Dizajni dhe Analiza e Algoritmeve)
+
 **Problem statement and official files:** https://github.com/esa/SpOC4 (Challenge 2)
 
 ## The problem in one paragraph
