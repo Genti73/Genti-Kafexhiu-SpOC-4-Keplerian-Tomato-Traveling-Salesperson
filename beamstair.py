@@ -15,7 +15,7 @@ class BS:
         self.t, self.path, self.legs, self.un = t, path, legs, un
 
 
-def expand(bs, allowed_un, wfwd, force, wmax=3.0, kmax=7, tof_max=3.0):
+def expand(bs, allowed_un, wfwd, force, wmax=3.0, kmax=12, tof_max=3.0):
     c = bs.path[-1]
     un = [j for j in allowed_un if j in bs.un]
     mn = min(INC[j] for j in un)
@@ -33,6 +33,9 @@ def expand(bs, allowed_un, wfwd, force, wmax=3.0, kmax=7, tof_max=3.0):
         if r is not None:
             out.append((j, r))
     return out
+
+
+LAM = [0.0]
 
 
 def beam_phase(beam, allowed, B, wfwd, force, deadline, tag=""):
@@ -57,7 +60,11 @@ def beam_phase(beam, allowed, B, wfwd, force, deadline, tag=""):
                     children[key] = (arr, bs, j, r)
         if not children:
             raise RuntimeError("beam bosh ne " + tag)
-        best = sorted(children.values(), key=lambda z: z[0])[:B]
+        def pen(z):
+            arr, bs, j, r = z
+            behind = sum(1 for k in rem if k != j and INC[k] < INC[j])
+            return arr + LAM[0] * behind
+        best = sorted(children.values(), key=pen)[:B]
         nb = []
         for arr, bs, j, r in best:
             un = set(bs.un); un.discard(j)
