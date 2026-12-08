@@ -17,10 +17,10 @@ N tomatoes orbit the Moon on fixed Keplerian orbits. A spacecraft must visit eve
 |---|---|---|---|---|
 | easy (= small) | 49 | **116.74 days** | DFS with memoisation on precomputed edge tables, then continuous time refinement | valid (own validator) |
 | easy, no tables | 49 | 123.03 days (118.13 with an earlier revision of the script) | lazy beam search (no precomputation) | valid (own validator) |
-| medium | 181 | **221.92 days** | lazy beam search with plane-sweep rules | valid (own validator) |
+| medium | 181 | **175.31 days** | static-cost staircase TSP (`static_pipeline.py`), 4 exceptions used; the earlier lazy beam search gave 221.92 days | valid (official evaluator class) |
 | hard (= large) | 1051 | **283.26 days** | phased sweep with the staircases solved as a static-cost TSP (`static_pipeline.py`), 4 exceptions used | valid (official evaluator class) |
 
-Solutions with f = 117.04 and f = 117.38 on easy were also confirmed with the official evaluator class (`kttsp_udp.py`, copied from the ESA repository). The hard solution (`solutions/hard_f283.260.json`) was confirmed with the same class: the permutation, ΔV and time constraints are all satisfied. All final solutions can be re-checked with the commands in "Verification" below. Solutions are stored in `solutions/`.
+Solutions with f = 117.04 and f = 117.38 on easy were also confirmed with the official evaluator class (`kttsp_udp.py`, copied from the ESA repository). The medium solution (`solutions/medium_f175.310.json`) and the hard solution (`solutions/hard_f283.260.json`) were confirmed with the same class: the permutation, ΔV and time constraints are all satisfied. All final solutions can be re-checked with the commands in "Verification" below. Solutions are stored in `solutions/`.
 
 For context, the best scores on the public leaderboard are around 101 days for small and 272.712 days for large; this repository's hard result is about 4% above the latter. These results are not claimed to be ranked there.
 
@@ -56,6 +56,10 @@ The hard instance has 601 high-orbit tomatoes (three dense clusters of about 155
 
 The first staircase segment dropped from 142.6 days (best heuristic variant) to 125.0 days, and the whole route from 327.58 to 283.26 days. Clusters and low-orbit groups are still solved greedily.
 
+### Medium instance (181 tomatoes)
+
+Medium has the same structure as hard on a smaller scale: three low-orbit groups of 20, three high clusters of 22-24 and a staircase of 53 single tomatoes with 3° (0.052 rad) steps, so only tomatoes at most 3 steps apart can be linked with ΔV ≤ 100 m/s. The same pipeline is run from scratch (`python static_pipeline.py - ...`): low group at 0, exception transfer, high cluster at 0, first staircase (static-cost TSP), low group at π/2, high cluster at π/2, second staircase (static-cost TSP), high cluster at π and the low group at π (4 exceptions). This reduced the result from 221.92 to 175.31 days. The two staircases take 108 of the 175 days (about 2 days per tomato), the clusters 48 days and the low groups 10 days. Things that did not change the result: a finer grid for the pair costs, a second cost pass, `polish.py`, and a static-cost TSP with local search for the clusters (about 0.3 days better on cluster 0, not used). Other start tomatoes in the first low group gave 175.31 or 176.91 days.
+
 ## Repository layout
 
 The scripts import each other and read files with relative paths, so the layout is intentionally flat.
@@ -86,7 +90,7 @@ conda install -c conda-forge "pykep<3" numpy matplotlib
 
 pykep must be version 2.x.
 
-Quickest route for easy and medium (no precomputation), roughly 25 min for easy and 90 min for medium:
+Lazy beam search for easy and medium (earlier approach, no precomputation), roughly 25 min for easy and 90 min for medium:
 
 ```
 python lazy_beam.py problems\easy.kttsp   10 6 4 3 - 0.04 1
@@ -106,6 +110,19 @@ python make_submission_large.py best_static_hard.json
 ```
 
 `run_all.py` and `static_pipeline.py` take a time limit in seconds per call and can be restarted with the same command: they continue from the stored state (`fs_state.pkl`, `<output>_state.pkl`). The last argument of `static_pipeline.py` is the number of processes used for the pair costs. It keeps the first 305 tomatoes of the input solution and rebuilds everything after them.
+
+Medium instance (about 3 minutes, single core; `-` means start from scratch):
+
+```
+set KTTSP_INST=problems/medium.kttsp
+set KTTSP_DLB=95
+set KTTSP_TOFMAX=8
+set KTTSP_PASSES=1
+python static_pipeline.py - best_static_medium.json 100000 1
+python check_official.py best_static_medium.json problems\medium.kttsp
+```
+
+The environment variables of `static_pipeline.py` and its modules (defaults in brackets): `KTTSP_INST` (problems/hard.kttsp), `KTTSP_DLB` (85, maximum lower bound of the pairs whose cost is computed), `KTTSP_TOFMAX` (4.5, longest flight in days), `KTTSP_PASSES` (2), `KTTSP_START` (0, index of the first tomato in the low group at 0) and `KTTSP_PCGRID` (0.1,0.05, departure and flight step of the pair costs). Open a new prompt, or clear them with `set KTTSP_INST=`, before running the hard instance again.
 
 Table-based route for easy (several hours of computation):
 
@@ -136,7 +153,7 @@ Both check the permutation, the departure ordering, the ΔV limits with at most 
 ## Limitations
 
 * Results are heuristic. The memoised search is complete only when it exhausts the search space (the final runs were time-limited), and even then only with respect to the discretised edge tables, not the continuous problem. The lower-bound filter is a pruning device.
-* The plane-sweep rules and the fixed macro plan for hard rely on the structure of the SpOC 4 instances (inclination staircase, three clusters with low-orbit groups).
+* The plane-sweep rules and the fixed macro plan for hard and medium rely on the structure of the SpOC 4 instances (inclination staircase, three clusters with low-orbit groups).
 * The hard result (283.26 days) is about 10 days above the best leaderboard value (272.712 days). The static-cost model for the staircases uses coarse costs at reference epochs, and the clusters and low-orbit groups are still greedy; applying the same idea to them is the main open improvement. One of the 5 allowed exceptions is not used.
 
 ## Credits
